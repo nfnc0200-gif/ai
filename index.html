@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>مساعد الذكاء الاصطناعي الذكي</title>
+    <!-- استدعاء مكتبة Puter لتشغيل الذكاء الاصطناعي مجاناً بدون مفتاح API -->
+    <script src="https://js.puter.com/v2/"></script>
+    <style>
+        :root {
+            --bg-color: #0f172a;
+            --chat-bg: #1e293b;
+            --user-msg: #3b82f6;
+            --ai-msg: #334155;
+            --text-color: #f8fafc;
+            --border-color: #475569;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+        }
+
+        header {
+            background-color: var(--chat-bg);
+            padding: 15px 20px;
+            text-align: center;
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        header h1 {
+            font-size: 1.2rem;
+            color: #60a5fa;
+        }
+
+        .clear-btn {
+            background: #ef4444;
+            color: white;
+            border: none;
+            padding: 6px 12px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 0.85rem;
+        }
+
+        .clear-btn:hover {
+            background: #dc2626;
+        }
+
+        #chat-container {
+            flex: 1;
+            overflow-y: auto;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            max-width: 900px;
+            width: 100%;
+            margin: 0 auto;
+        }
+
+        .message {
+            max-width: 80%;
+            padding: 12px 16px;
+            border-radius: 12px;
+            line-height: 1.6;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+            animation: fadeIn 0.2s ease-in-out;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(5px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .user-message {
+            background-color: var(--user-msg);
+            align-self: flex-start;
+            border-bottom-right-radius: 2px;
+        }
+
+        .ai-message {
+            background-color: var(--ai-msg);
+            align-self: flex-end;
+            border-bottom-left-radius: 2px;
+        }
+
+        .typing {
+            font-style: italic;
+            color: #94a3b8;
+        }
+
+        #input-area {
+            background-color: var(--chat-bg);
+            padding: 15px;
+            border-top: 1px solid var(--border-color);
+            display: flex;
+            justify-content: center;
+        }
+
+        .input-wrapper {
+            display: flex;
+            gap: 10px;
+            max-width: 900px;
+            width: 100%;
+        }
+
+        textarea {
+            flex: 1;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 12px;
+            font-size: 1rem;
+            resize: none;
+            height: 50px;
+            outline: none;
+        }
+
+        textarea:focus {
+            border-color: #60a5fa;
+        }
+
+        button#send-btn {
+            background-color: #3b82f6;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            padding: 0 24px;
+            font-size: 1rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        button#send-btn:hover {
+            background-color: #2563eb;
+        }
+
+        button#send-btn:disabled {
+            background-color: #64748b;
+            cursor: not-allowed;
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>✨ AI Chat بلا قيود</h1>
+        <button class="clear-btn" onclick="clearChat()">مسح المحادثة</button>
+    </header>
+
+    <div id="chat-container">
+        <div class="message ai-message">أهلاً بك! أنا مساعدك الذكي. اسألني أي شيء، اكتب أكواداً، أو اطلب تلخيص نصوص. كيف أساعدك اليوم؟</div>
+    </div>
+
+    <div id="input-area">
+        <div class="input-wrapper">
+            <textarea id="user-input" placeholder="اكتب رسالتك هنا... (اضغط Enter للإرسال)" onkeydown="handleKeyPress(event)"></textarea>
+            <button id="send-btn" onclick="sendMessage()">إرسال</button>
+        </div>
+    </div>
+
+    <script>
+        const chatContainer = document.getElementById('chat-container');
+        const userInput = document.getElementById('user-input');
+        const sendBtn = document.getElementById('send-btn');
+
+        // سجل المحادثة للحفاظ على السياق
+        let conversationHistory = [];
+
+        function appendMessage(text, isUser) {
+            const msgDiv = document.createElement('div');
+            msgDiv.classList.add('message');
+            msgDiv.classList.add(isUser ? 'user-message' : 'ai-message');
+            msgDiv.textContent = text;
+            chatContainer.appendChild(msgDiv);
+            chatContainer.scrollTop = chatContainer.scrollHeight;
+            return msgDiv;
+        }
+
+        function handleKeyPress(event) {
+            if (event.key === 'Enter' && !event.shiftKey) {
+                event.preventDefault();
+                sendMessage();
+            }
+        }
+
+        function clearChat() {
+            chatContainer.innerHTML = '<div class="message ai-message">تم مسح المحادثة. كيف أساعدك الآن؟</div>';
+            conversationHistory = [];
+        }
+
+        async function sendMessage() {
+            const text = userInput.value.trim();
+            if (!text) return;
+
+            // إضافة رسالة المستخدم
+            appendMessage(text, true);
+            conversationHistory.push({ role: 'user', content: text });
+            userInput.value = '';
+            sendBtn.disabled = true;
+
+            // مؤشر الكتابة
+            const aiMsgDiv = appendMessage('جاري التفكير...', false);
+            aiMsgDiv.classList.add('typing');
+
+            try {
+                // إرسال الطلب لنموذج الذكاء الاصطناعي عبر Puter.js
+                const response = await puter.ai.chat(conversationHistory);
+                
+                aiMsgDiv.classList.remove('typing');
+                const replyText = response.message.content;
+                aiMsgDiv.textContent = replyText;
+                
+                // حفظ رد الذكاء الاصطناعي في السجل
+                conversationHistory.push({ role: 'assistant', content: replyText });
+            } catch (error) {
+                aiMsgDiv.classList.remove('typing');
+                aiMsgDiv.textContent = 'حدث خطأ في الاتصال: ' + error.message;
+            } finally {
+                sendBtn.disabled = false;
+                userInput.focus();
+                chatContainer.scrollTop = chatContainer.scrollHeight;
+            }
+        }
+    </script>
+
+</body>
+</html>
